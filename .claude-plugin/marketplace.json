@@ -1,0 +1,13 @@
+{
+  "name": "slim-desktop-tools",
+  "description": "Defers the Claude desktop app's built-in browser, artifacts and visualize tools to save about 15k tokens per session.",
+  "owner": {
+    "name": "romanpeschke"
+  },
+  "plugins": [
+    {
+      "name": "slim-desktop-tools",
+      "source": "./"
+    }
+  ]
+}

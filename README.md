@@ -1,8 +1,8 @@
 # slim-desktop-tools
 
-**Saves about 15k tokens in every Claude Code desktop session, without turning anything off.**
+**Saves about 15 to 18k tokens in every Claude Code desktop session, without turning anything off.**
 
-The Claude desktop app loads the full definitions of its built-in browser, artifacts and visualize tools into every Code session, even sessions that never use them. This mod moves those tools behind ToolSearch, the same on-demand loading Claude Code already uses for MCP connectors. The tools still work: Claude loads them the first time a session needs them.
+The Claude desktop app loads the full definitions of several built-in tools (the browser pane, artifacts, inline charts, Docs, and a few session and terminal helpers) into every Code session, even sessions that never use them. This mod moves those tools behind ToolSearch, the same on-demand loading Claude Code already uses for MCP connectors. The tools still work: Claude loads them the first time a session needs them.
 
 ## Before and after
 
@@ -11,15 +11,19 @@ Measured with `/context` in a fresh desktop session (Claude Code 2.1.335, macOS,
 | | MCP tools loaded at session start |
 |---|---|
 | Without the mod | 21.0k tokens |
-| With the mod | 5.4k tokens |
+| With v0.1 (browser, artifacts, visualize) | 5.4k tokens |
+| With v0.2 (adds Docs, session and terminal helpers) | ~3k tokens (estimated) |
 
-Where the 15.6k came from:
+Where the savings come from:
 
 | Server | Tools | Tokens saved |
 |---|---|---|
 | `Claude_Browser` (built-in browser pane) | 20 | ~8.0k |
 | `claude-artifacts` (the 7 that load up front) | 7 | ~6.4k |
 | `visualize` (inline charts and diagrams) | 2 | ~1.5k |
+| `ccd_session` (chapters, hand-offs, task cards, widgets) | 4 | ~1.3k |
+| Docs connector (`1a59c906-...`) | 3 | ~0.7k |
+| `terminal` (reading the Terminal panel) | 1 | ~0.4k |
 
 Your numbers depend on your app version and connectors. Run `/context` before and after to see yours.
 
@@ -46,7 +50,9 @@ The change applies to new sessions. Start one and run `/context` to check that *
 The whole mod is one hook in [`hooks/register.ts`](hooks/register.ts):
 
 ```ts
-on('tool.describe', { tool: /^mcp__(Claude_Browser|claude-artifacts|visualize)__/ }, async ($, e, next) => ({
+const SERVERS = /^mcp__(Claude_Browser|claude-artifacts|visualize|ccd_session|terminal|1a59c906-04da-521d-bda7-7f71b9f9e01c)__/
+
+on('tool.describe', { tool: SERVERS }, async ($, e, next) => ({
   ...(await next(e)),
   isDeferred: true,
 }))
@@ -62,7 +68,7 @@ When Claude Code builds a session's tool list, `tool.describe` fires once per to
 
 ## Customize
 
-To defer other always-loaded tools, add their server names to the pattern in `hooks/register.ts`. `/context` lists each loaded tool with its server and size.
+To defer other always-loaded tools, add their server names to `SERVERS` in `hooks/register.ts`. Leave `ccd_turn` alone: the app calls its tools every turn, so deferring them saves nothing. `/context` lists each loaded tool with its server and size.
 
 ## Uninstall
 

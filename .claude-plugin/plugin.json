@@ -1,7 +1,7 @@
 {
   "name": "slim-desktop-tools",
-  "version": "0.2.0",
-  "description": "Cuts about 18k tokens from every Claude Code desktop session by loading rarely used built-in tools (browser, artifacts, visualize, docs, session and terminal helpers) on demand.",
+  "version": "0.3.0",
+  "description": "Cuts thousands of tokens from every Claude Code desktop session by loading rarely used built-in tools (browser, artifacts, visualize, docs, session helpers, Workflow and more) on demand.",
   "author": {
     "name": "romanpeschke",
     "url": "https://github.com/romanpeschke"

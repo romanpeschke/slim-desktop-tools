@@ -1,8 +1,8 @@
 # slim-desktop-tools
 
-**Saves about 15 to 18k tokens in every Claude Code desktop session, without turning anything off.**
+**Saves thousands of tokens in every Claude Code desktop session (about 15k measured, more with v0.3), without turning anything off.**
 
-The Claude desktop app loads the full definitions of several built-in tools (the browser pane, artifacts, inline charts, Docs, and a few session and terminal helpers) into every Code session, even sessions that never use them. This mod moves those tools behind ToolSearch, the same on-demand loading Claude Code already uses for MCP connectors. The tools still work: Claude loads them the first time a session needs them.
+The Claude desktop app loads the full definitions of several built-in tools (the browser pane, artifacts, inline charts, Docs, and a few session and terminal helpers) into every Code session, even sessions that never use them. So does Claude Code itself, for a few rarely used tools of its own such as Workflow. This mod moves those tools behind ToolSearch, the same on-demand loading Claude Code already uses for MCP connectors. The tools still work: Claude loads them the first time a session needs them.
 
 ## Before and after
 
@@ -14,6 +14,8 @@ Measured with `/context` in a fresh desktop session (Claude Code 2.1.335, macOS,
 | With v0.1 (browser, artifacts, visualize) | 5.4k tokens |
 | With v0.2 (adds Docs, session and terminal helpers) | ~3k tokens (estimated) |
 
+v0.3 also defers rarely used Claude Code built-ins, which count under **System tools** in `/context`, not MCP tools.
+
 Where the savings come from:
 
 | Server | Tools | Tokens saved |
@@ -24,6 +26,10 @@ Where the savings come from:
 | `ccd_session` (chapters, hand-offs, task cards, widgets) | 4 | ~1.3k |
 | Docs connector (`1a59c906-...`) | 3 | ~0.7k |
 | `terminal` (reading the Terminal panel) | 1 | ~0.4k |
+| `claude-code-remote` (PR and URL watching in Remote Control sessions) | varies | not measured |
+| Built-ins: `Workflow`, `ScheduleWakeup`, `ReadNotifications`, `ListAgents`, `SearchPlugins`, `SuggestPluginInstall`, `SuggestSkills`, `ReportFindings` | 8 | not measured (Workflow alone is ~4k) |
+
+`SendUserFile` stays loaded on purpose: in Remote Control sessions it is how files reach your phone.
 
 Your numbers depend on your app version and connectors. Run `/context` before and after to see yours.
 
@@ -50,9 +56,9 @@ The change applies to new sessions. Start one and run `/context` to check that *
 The whole mod is one hook in [`hooks/register.ts`](hooks/register.ts):
 
 ```ts
-const SERVERS = /^mcp__(Claude_Browser|claude-artifacts|visualize|ccd_session|terminal|1a59c906-04da-521d-bda7-7f71b9f9e01c)__/
+const DEFER = /^(mcp__(Claude_Browser|claude-artifacts|visualize|ccd_session|terminal|claude-code-remote|1a59c906-04da-521d-bda7-7f71b9f9e01c)__.+|Workflow|ScheduleWakeup|ReadNotifications|ListAgents|SearchPlugins|SuggestPluginInstall|SuggestSkills|ReportFindings)$/
 
-on('tool.describe', { tool: SERVERS }, async ($, e, next) => ({
+on('tool.describe', { tool: DEFER }, async ($, e, next) => ({
   ...(await next(e)),
   isDeferred: true,
 }))
@@ -68,7 +74,7 @@ When Claude Code builds a session's tool list, `tool.describe` fires once per to
 
 ## Customize
 
-To defer other always-loaded tools, add their server names to `SERVERS` in `hooks/register.ts`. Leave `ccd_turn` alone: the app calls its tools every turn, so deferring them saves nothing. `/context` lists each loaded tool with its server and size.
+To defer other always-loaded tools, add their server names (or a built-in tool's name) to `DEFER` in `hooks/register.ts`. Leave `ccd_turn` alone: the app calls its tools every turn, so deferring them saves nothing. `/context` lists each loaded tool with its server and size.
 
 ## Uninstall
 
